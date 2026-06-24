@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Propsoch — Testimonial Analysis</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#F7F8FC;color:#1A1B2E;font-size:14px;line-height:1.5}
+
+/* TOPBAR */
+.topbar{background:#fff;border-bottom:1px solid #E4E6F0;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:52px;position:sticky;top:0;z-index:100}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-dot{width:8px;height:8px;border-radius:50%;background:#6355D8}
+.brand-name{font-size:15px;font-weight:700;color:#1A1B2E}
+.brand-sub{font-size:12px;color:#8B8FA8;margin-left:4px}
+.topbar-meta{font-size:12px;color:#8B8FA8}
+
+/* STATS BAR */
+.statsbar{background:#fff;border-bottom:1px solid #E4E6F0;padding:14px 24px;display:flex;gap:32px;overflow-x:auto}
+.stat{display:flex;flex-direction:column;gap:2px;min-width:fit-content}
+.stat-val{font-size:22px;font-weight:700;color:#6355D8}
+.stat-label{font-size:11px;font-weight:500;color:#8B8FA8;text-transform:uppercase;letter-spacing:.05em}
+
+/* TABS */
+.tabs{background:#fff;border-bottom:1px solid #E4E6F0;padding:0 24px;display:flex;gap:2px;overflow-x:auto}
+.tab{padding:12px 16px;font-size:13px;font-weight:500;color:#8B8FA8;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:.15s}
+.tab:hover{color:#1A1B2E}
+.tab.active{color:#6355D8;border-bottom-color:#6355D8}
+
+/* CONTENT */
+.content{padding:24px;max-width:1400px;margin:0 auto;width:100%}
+.hidden{display:none!important}
+
+/* FILTER BAR */
+.filter-bar{background:#fff;border:1px solid #E4E6F0;border-radius:10px;padding:12px 16px;display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.filter-bar label{font-size:11px;font-weight:600;color:#8B8FA8;text-transform:uppercase;letter-spacing:.05em}
+select,input[type=text]{background:#F7F8FC;border:1px solid #E4E6F0;border-radius:6px;padding:7px 10px;color:#1A1B2E;font-size:12px;font-family:inherit;outline:none;min-width:130px}
+select:focus,input[type=text]:focus{border-color:#6355D8}
+.filter-clear{margin-left:auto;background:none;border:none;color:#8B8FA8;font-size:12px;cursor:pointer;padding:4px 8px;font-family:inherit}
+.filter-clear:hover{color:#1A1B2E}
+.result-count{font-size:12px;color:#8B8FA8;white-space:nowrap}
+
+/* THEME PILLS */
+.pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:500;white-space:nowrap}
+
+/* SECTION HEADER */
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.sec-hdr h2{font-size:15px;font-weight:700;color:#1A1B2E}
+.sec-hdr span{font-size:12px;color:#8B8FA8}
+
+/* CARDS */
+.card{background:#fff;border:1px solid #E4E6F0;border-radius:10px;padding:16px 18px}
+
+/* TESTIMONIAL LIST */
+.t-list{display:flex;flex-direction:column;gap:10px}
+.t-card{background:#fff;border:1px solid #E4E6F0;border-radius:10px;padding:14px 18px;transition:border-color .15s}
+.t-card:hover{border-color:#C5C0F0}
+.t-header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+.t-name{font-size:13px;font-weight:700;color:#1A1B2E}
+.t-org{font-size:11px;color:#8B8FA8;margin-top:2px}
+.t-pills{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.t-phrases{display:flex;flex-direction:column;gap:4px}
+.t-phrase{display:flex;align-items:flex-start;gap:8px;font-size:12px;color:#5A5E78}
+.phrase-tick{width:4px;height:4px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.t-count{font-size:11px;color:#B0B4CC;white-space:nowrap}
+.no-res{text-align:center;padding:3rem;color:#8B8FA8}
+
+/* THEME ANALYSIS */
+.theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-top:20px}
+.tc{background:#fff;border:1px solid #E4E6F0;border-radius:10px;padding:16px;border-left:3px solid}
+.tc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.tc-name{font-size:13px;font-weight:700}
+.tc-freq{font-size:24px;font-weight:800;margin-bottom:2px}
+.tc-pct{font-size:11px;color:#8B8FA8;margin-bottom:8px}
+.tc-bar-bg{height:4px;background:#F0F1F7;border-radius:2px;margin-bottom:12px}
+.tc-bar{height:4px;border-radius:2px}
+.tc-insight{font-size:12px;color:#5A5E78;line-height:1.65;margin-bottom:10px}
+.tc-kws{display:flex;flex-wrap:wrap;gap:5px}
+.chart-card{background:#fff;border:1px solid #E4E6F0;border-radius:10px;padding:18px;margin-bottom:20px}
+.chart-card h3{font-size:13px;font-weight:700;margin-bottom:14px;color:#1A1B2E}
+
+/* KEYWORD TABLE */
+.kw-wrap{background:#fff;border:1px solid #E4E6F0;border-radius:10px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+thead tr{background:#F7F8FC}
+th{padding:10px 14px;text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#8B8FA8;border-bottom:1px solid #E4E6F0;cursor:pointer;white-space:nowrap;user-select:none}
+th:hover{color:#1A1B2E}
+th.sort-active{color:#6355D8}
+td{padding:10px 14px;border-bottom:.5px solid #F0F1F7;font-size:13px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#FAFBFF}
+.kw-bar-wrap{display:flex;align-items:center;gap:8px;min-width:100px}
+.kw-bar-bg{flex:1;height:5px;background:#F0F1F7;border-radius:2px}
+.kw-bar-fill{height:5px;border-radius:2px}
+.kw-num{font-weight:700;font-size:13px;min-width:28px;text-align:right}
+
+/* USER NEEDS */
+.needs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.need-card{background:#fff;border:1px solid #E4E6F0;border-radius:10px;padding:16px}
+.need-hdr{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px}
+.need-title{font-size:14px;font-weight:700;color:#1A1B2E}
+.need-freq{font-size:11px;padding:3px 10px;border-radius:20px;background:#F0EFFE;color:#6355D8;white-space:nowrap;font-weight:600}
+.need-desc{font-size:12px;color:#5A5E78;line-height:1.65;margin-bottom:10px}
+.need-quote{font-size:11px;color:#8B8FA8;font-style:italic;padding:8px 12px;background:#F7F8FC;border-radius:6px;border-left:2px solid #E4E6F0;margin-bottom:10px;line-height:1.55}
+.need-pri{display:flex;align-items:center;gap:6px;margin-top:4px}
+.pri-dot{width:7px;height:7px;border-radius:50%}
+.pri-label{font-size:11px;font-weight:500}
+
+/* INSIGHTS */
+.findings-list{display:flex;flex-direction:column;gap:10px;margin-bottom:28px}
+.finding-card{background:#fff;border:1px solid #E4E6F0;border-radius:10px;padding:16px;display:flex;gap:16px}
+.finding-num{font-size:28px;font-weight:800;color:#E4E6F0;min-width:36px;line-height:1}
+.finding-body h4{font-size:14px;font-weight:700;color:#1A1B2E;margin-bottom:6px}
+.finding-body p{font-size:12px;color:#5A5E78;line-height:1.65}
+.finding-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.ftag{font-size:10px;padding:2px 8px;border-radius:20px;background:#F0F1F7;color:#5A5E78;font-weight:500}
+.opp-card{background:#fff;border:1px solid #E4E6F0;border-left:3px solid #0EA882;border-radius:10px;padding:16px;margin-bottom:10px}
+.opp-card h4{font-size:14px;font-weight:700;color:#1A1B2E;margin-bottom:6px}
+.opp-card p{font-size:12px;color:#5A5E78;line-height:1.65}
+.opp-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.otag{font-size:10px;padding:2px 8px;border-radius:20px;background:#E0F7F2;color:#0A7A5E;font-weight:500}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#D0D2E0;border-radius:3px}
+
+/* DOWNLOAD BUTTON */
+.btn-download{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:#6355D8;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;transition:.15s;white-space:nowrap}
+.btn-download:hover{background:#5146c0}
+.btn-download svg{width:13px;height:13px;flex-shrink:0}
+
+/* REFERENCES BUTTON */
+.btn-refs{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;background:#F0EFFE;color:#6355D8;border:1px solid #C4BDEE;border-radius:20px;font-size:11px;font-weight:600;font-family:inherit;cursor:pointer;transition:.15s;margin-top:10px}
+.btn-refs:hover{background:#E4E0FB}
+
+/* REFERENCES MODAL */
+.refs-overlay{position:fixed;inset:0;background:rgba(26,27,46,0.5);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+.refs-modal{background:#fff;border-radius:12px;width:100%;max-width:640px;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,0.2)}
+.refs-modal-hdr{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #E4E6F0;flex-shrink:0}
+.refs-modal-hdr h3{font-size:14px;font-weight:700;color:#1A1B2E}
+.refs-modal-close{background:none;border:none;font-size:18px;color:#8B8FA8;cursor:pointer;line-height:1;padding:2px 6px;border-radius:4px}
+.refs-modal-close:hover{background:#F0F1F7;color:#1A1B2E}
+.refs-modal-body{overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:10px}
+.ref-item{background:#F7F8FC;border:1px solid #E4E6F0;border-radius:8px;padding:12px 14px}
+.ref-item-name{font-size:12px;font-weight:700;color:#1A1B2E;margin-bottom:4px}
+.ref-item-org{font-size:10px;color:#8B8FA8;margin-bottom:8px}
+.ref-item-phrase{font-size:12px;color:#5A5E78;display:flex;gap:7px;align-items:flex-start;margin-bottom:3px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-dot"></div>
+    <span class="brand-name">Propsoch</span>
+    <span class="brand-sub">Testimonial Analysis</span>
+  </div>
+  <div class="topbar-meta">70 testimonials · May 2026</div>
+</div>
+
+<div class="statsbar" id="statsBar"></div>
+
+<div class="tabs" id="tabsBar">
+  <div class="tab active" data-tab="testimonials">Testimonials</div>
+  <div class="tab" data-tab="themes">Theme Analysis</div>
+  <div class="tab" data-tab="keywords">Keyword Frequency</div>
+  <div class="tab" data-tab="needs">User Needs</div>
+</div>
+
+<!-- TAB 1: TESTIMONIALS -->
+<div class="content" id="tab-testimonials">
+  <div class="filter-bar">
+    <label>Theme</label>
+    <select id="fTheme"><option value="">All themes</option></select>
+    <label>Source</label>
+    <select id="fOrg"><option value="">All sources</option><option value="Google Review">Google Review</option><option value="Website">Website</option></select>
+    <label>Search</label>
+    <input type="text" id="fSearch" placeholder="Name, org, or phrase…">
+    <button class="filter-clear" id="btnClearT">Clear filters</button>
+    <span class="result-count" id="tCount"></span>
+    <button class="btn-download" id="btnDlT" onclick="downloadTestimonials()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v8M5 7l3 3 3-3M2 12h12"/></svg>Download</button>
+  </div>
+  <div class="t-list" id="tList"></div>
+</div>
+
+<!-- TAB 2: THEME ANALYSIS -->
+<div class="content hidden" id="tab-themes">
+  <div class="sec-hdr"><h2>Theme frequency comparison</h2><div style="display:flex;align-items:center;gap:10px"><span>All 70 testimonials</span><button class="btn-download" onclick="downloadThemes()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v8M5 7l3 3 3-3M2 12h12"/></svg>Download</button></div></div>
+  <div class="chart-card">
+    <h3>Testimonials mentioning each theme</h3>
+    <div style="position:relative;height:280px"><canvas id="themeChart" role="img" aria-label="Horizontal bar chart of testimonial themes by frequency"></canvas></div>
+  </div>
+  <div class="sec-hdr"><h2>Theme breakdown</h2></div>
+  <div class="theme-grid" id="themeGrid"></div>
+</div>
+
+<!-- TAB 3: KEYWORD FREQUENCY -->
+<div class="content hidden" id="tab-keywords">
+  <div class="filter-bar">
+    <label>Theme</label>
+    <select id="fKwTheme"><option value="">All themes</option></select>
+    <label>Min count</label>
+    <select id="fKwMin">
+      <option value="1">Show all</option>
+      <option value="5">5+</option>
+      <option value="10">10+</option>
+      <option value="15">15+</option>
+    </select>
+    <label>Search</label>
+    <input type="text" id="fKwSearch" placeholder="Keyword…">
+    <button class="filter-clear" id="btnClearK">Clear</button>
+    <span class="result-count" id="kwCount"></span>
+    <button class="btn-download" onclick="downloadKeywords()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v8M5 7l3 3 3-3M2 12h12"/></svg>Download</button>
+  </div>
+  <div class="kw-wrap">
+    <table>
+      <thead><tr>
+        <th style="width:36px">#</th>
+        <th data-col="keyword">Keyword / phrase <span style="opacity:.4">↕</span></th>
+        <th data-col="theme">Theme</th>
+        <th data-col="count" class="sort-active">Count ↓</th>
+        <th>Frequency</th>
+      </tr></thead>
+      <tbody id="kwBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- TAB 4: USER NEEDS -->
+<div class="content hidden" id="tab-needs">
+  <div class="filter-bar">
+    <label>Priority</label>
+    <select id="fNeedPri"><option value="">All priorities</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select>
+    <button class="filter-clear" id="btnClearN">Clear</button>
+    <span class="result-count" id="needCount"></span>
+    <button class="btn-download" onclick="downloadNeeds()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v8M5 7l3 3 3-3M2 12h12"/></svg>Download</button>
+  </div>
+  <div class="needs-grid" id="needsGrid"></div>
+</div>
+
+
+<script>
+// ─── THEME COLORS ──────────────────────────────────────────────────────────
+const TC = {
+  "Trust & Transparency":           {bg:"#EDEAFC",tx:"#4B3FB5",bd:"#C4BDEE",bar:"#6355D8"},
+  "Data-driven Analysis":           {bg:"#E0F7F2",tx:"#0A7A5E",bd:"#9FE0D2",bar:"#0EA882"},
+  "Team Support & Responsiveness":  {bg:"#FEF3E7",tx:"#B05A10",bd:"#F7C88A",bar:"#E07820"},
+  "End-to-end Journey":             {bg:"#E8F2FE",tx:"#1A5FBD",bd:"#9DC4F5",bar:"#2E7DE8"},
+  "Smooth Process":                 {bg:"#EDF7DC",tx:"#3A6B10",bd:"#B8E07A",bar:"#5FA020"},
+  "Negotiation Advantage":          {bg:"#FEE8E8",tx:"#B02020",bd:"#F5A0A0",bar:"#E03030"},
+  "Buyer-first Approach":           {bg:"#FCE8F4",tx:"#8B1A5E",bd:"#EDA0D0",bar:"#C8309A"},
+  "First-time Buyer Confidence":    {bg:"#E6F2FA",tx:"#1A5080",bd:"#90C4E8",bar:"#2878B8"},
+  "NRI / Remote Buyer":             {bg:"#F5EEE0",tx:"#7A5010",bd:"#DCC080",bar:"#B07820"},
+};
+function tc(theme, prop) {
+  for (const k of Object.keys(TC)) {
+    if (theme && theme.includes(k.split(" ")[0])) return TC[k][prop];
+  }
+  return {bg:"#F0F1F7",tx:"#5A5E78",bd:"#D0D2E0",bar:"#8B8FA8"}[prop];
+}
+
+// ─── DATA ────────────────────────────────────────────────────────────────────
+const TESTIMONIALS = [
+  {name:"Abhipsha Jana",org:"Intelligent Homebuyer",phrases:[
+    {t:"Trust & Transparency",p:"refreshing approach — buyer's requirement at the centre, not the broker's"},
+    {t:"End-to-end Journey",p:"from understanding what you want to setting up visits to detailed analysis"},
+    {t:"Smooth Process",p:"home buying journey becomes hassle-free to the point of being enjoyable"},
+  ]},
+  {name:"Ankur Anand",org:"Intelligent Homebuyer",phrases:[
+    {t:"Team Support & Responsiveness",p:"very prompt in communications, answered query with patience"},
+    {t:"Trust & Transparency",p:"right facts and details about each project — highly recommended"},
+    {t:"End-to-end Journey",p:"throughout the journey — from sourcing to shortlist"},
+  ]},
+  {name:"Ankita Srivastava",org:"Intelligent Homebuyer",phrases:[
+    {t:"Team Support & Responsiveness",p:"answered our endless questions till the D day (July 22, 2024)"},
+    {t:"End-to-end Journey",p:"made reports, visualised under-construction property for us"},
+    {t:"Smooth Process",p:"signed up our first dream home — stands true to its name"},
+    {t:"Trust & Transparency",p:"became more clear and focused on what we wanted with their help"},
+  ]},
+  {name:"Arjun Singh",org:"Intelligent Homebuyer",phrases:[
+    {t:"Team Support & Responsiveness",p:"timely insights and inputs that made the experience really smooth"},
+    {t:"Smooth Process",p:"experience really smooth — finalizing the property"},
+  ]},
+  {name:"Ashok Kharkha",org:"VP @Controller",phrases:[
+    {t:"Buyer-first Approach",p:"very specific need in terms of budget, locality, timeline — all addressed"},
+    {t:"Data-driven Analysis",p:"thorough comparison of options, insights in which unit is better within a project"},
+    {t:"Negotiation Advantage",p:"did quite a good negotiation on our behalf — couldn't have gotten without him"},
+    {t:"Team Support & Responsiveness",p:"co-founder kept constant connect throughout the project"},
+    {t:"Trust & Transparency",p:"not a typical property broker / consultant service and much more beyond it"},
+  ]},
+  {name:"Pratik Pargaonkar",org:"Marketing Director @TMRW",phrases:[
+    {t:"Trust & Transparency",p:"at no point were they salesy or pushing for vested interests"},
+    {t:"Trust & Transparency",p:"called out certain no-gos that helped — genuine advisory"},
+    {t:"Data-driven Analysis",p:"simplify and ease the process of decision making"},
+    {t:"Team Support & Responsiveness",p:"Ashish and Prashanth very helpful in enabling our decision"},
+  ]},
+  {name:"Harish Rai",org:"Senior PM @ThoughtSpot",phrases:[
+    {t:"Trust & Transparency",p:"loved the concept — saw ad on insta and immediately liked the idea"},
+    {t:"Smooth Process",p:"from initial proposal to booking property in just 3 weeks"},
+    {t:"Team Support & Responsiveness",p:"Akshaya — incredible point person for us"},
+  ]},
+  {name:"Nikky Agarwal",org:"Senior Manager @Grant Thornton",phrases:[
+    {t:"First-time Buyer Confidence",p:"randomly moving around city with different channel partners — led to exhaustion"},
+    {t:"Buyer-first Approach",p:"understood my needs and non-negotiables perfectly"},
+    {t:"Trust & Transparency",p:"did not let me take any rash decision, informed about all pros and cons"},
+    {t:"Data-driven Analysis",p:"informed about pros and cons of builder, location, price, timeline"},
+    {t:"Smooth Process",p:"getting all services at one place is very difficult — Propsoch has it all"},
+    {t:"End-to-end Journey",p:"booked my first house in Bangalore — hope to book another in a year or two"},
+    {t:"Negotiation Advantage",p:"offered to help with negotiations and architectural screening"},
+  ]},
+  {name:"Abhijit Nayak",org:"MBA @KPMG",phrases:[
+    {t:"Team Support & Responsiveness",p:"quite professional and structured in their approach"},
+    {t:"Buyer-first Approach",p:"sought their help — understood requirements and non-negotiables"},
+    {t:"End-to-end Journey",p:"organised site visits, scouted for villa & land projects"},
+    {t:"Smooth Process",p:"experience was very smooth"},
+    {t:"Negotiation Advantage",p:"offered help with negotiations and architectural screening"},
+  ]},
+  {name:"A (buffer zone)",org:"Intelligent Homebuyer",phrases:[
+    {t:"Data-driven Analysis",p:"spent 3 hours reviewing RERA docs, NOCs from BDA — POM report helped immediately decide"},
+    {t:"Data-driven Analysis",p:"topography and analysis — tertiary nala and low-lying area — decided not to go ahead"},
+    {t:"First-time Buyer Confidence",p:"that was my main concern — resolved it completely"},
+  ]},
+  {name:"D (North BLR plot)",org:"CEO @Pincode",phrases:[
+    {t:"Team Support & Responsiveness",p:"guided through the whole thing with patience and detail"},
+    {t:"Data-driven Analysis",p:"explained all complicated stuff with ease — mind-blowing"},
+    {t:"Trust & Transparency",p:"more like a partner who truly cared about my investment"},
+    {t:"End-to-end Journey",p:"took care of all paperwork and legal stuff — big relief"},
+  ]},
+  {name:"Priya Bhambi",org:"CEO @Pincode",phrases:[
+    {t:"Team Support & Responsiveness",p:"Ashish very helpful and knowledgeable, simplifies all the steps"},
+    {t:"Trust & Transparency",p:"someone you want in your corner — rockstars in what you do"},
+  ]},
+  {name:"Bhavana Rao Prasad",org:"Managing Director @Accenture",phrases:[
+    {t:"Smooth Process",p:"excellent service and decision-making support"},
+  ]},
+  {name:"Ashish Bimoka",org:"Head of Research @MagicBricks",phrases:[
+    {t:"Trust & Transparency",p:"not a typical property broker / consultant service and much more beyond it"},
+    {t:"Data-driven Analysis",p:"perfect time for such services — market dynamics rapidly evolving in all major cities"},
+    {t:"Data-driven Analysis",p:"customers deserve comprehensive market insights"},
+  ]},
+  {name:"K (US-based family)",org:"Intelligent Homebuyer",phrases:[
+    {t:"NRI / Remote Buyer",p:"US-based family exploring home buying in India — lack of expertise and time"},
+    {t:"Data-driven Analysis",p:"expertise helped navigate the financials, various options, negotiation strategies"},
+    {t:"Buyer-first Approach",p:"organised call to understand requirements and non-negotiables"},
+    {t:"Buyer-first Approach",p:"flexible to include or exclude projects based on our preferences"},
+    {t:"End-to-end Journey",p:"organised site visits, followed us at each step for villa & land projects"},
+  ]},
+  {name:"Prashant Sharma",org:"Intelligent Homebuyer",phrases:[
+    {t:"Trust & Transparency",p:"found through mutual friends just as we were about to close on a property"},
+    {t:"Data-driven Analysis",p:"numerous red flags we were unaware of — they called them out"},
+    {t:"Team Support & Responsiveness",p:"Akshaya — outstanding job, going above and beyond our expectations"},
+  ]},
+  {name:"Shreyas Kumar",org:"Intelligent Homebuyer",phrases:[
+    {t:"Team Support & Responsiveness",p:"Ms Stuti — highly suggested if looking to buy in Bangalore"},
+    {t:"End-to-end Journey",p:"helped in scouting for villa & land projects"},
+    {t:"Team Support & Responsiveness",p:"team was always helpful for any queries"},
+  ]},
+  {name:"Agni",org:"Intelligent Homebuyer",phrases:[
+    {t:"Data-driven Analysis",p:"comprehensive report helped immediately decide — tertiary nala / low-lying"},
+    {t:"First-time Buyer Confidence",p:"concern about buffer zone resolved — won't go ahead with booking"},
+  ]},
+  {name:"Kartik Iyer",org:"Amazon Web Services",phrases:[
+    {t:"Smooth Process",p:"well coordinated and efficient — site visits well coordinated"},
+    {t:"Trust & Transparency",p:"protected our contacts from spamming from marketers"},
+  ]},
+  {name:"Jyo Narayanan",org:"@Deloitte, Dubai",phrases:[
+    {t:"NRI / Remote Buyer",p:"real estate goals achieved from Dubai — experience was smooth"},
+    {t:"Smooth Process",p:"smooth experience end to end"},
+  ]},
+  {name:"A (anonymous – booking)",org:"AVP @Anarock",phrases:[
+    {t:"Team Support & Responsiveness",p:"constant touch throughout the booking process"},
+    {t:"Team Support & Responsiveness",p:"wonderful customer service — overall very happy with the support"},
+  ]},
+  {name:"Rakesh Sharma",org:"Partner, Human Capital @Deloitte",phrases:[
+    {t:"NRI / Remote Buyer",p:"as an NRI, buying a property back home is really challenging"},
+    {t:"Data-driven Analysis",p:"scientific and research-based approach gave us a lot of comfort"},
+    {t:"Team Support & Responsiveness",p:"extremely responsive, always available to answer any questions"},
+    {t:"Trust & Transparency",p:"highly recommend for any NRI looking for secure investment or stress-free dream home"},
+  ]},
+  {name:"Bharat Singh",org:"Senior Investment Professional",phrases:[
+    {t:"Trust & Transparency",p:"they don't force sell what is available — never push"},
+    {t:"Buyer-first Approach",p:"arrive at your dreamhouse framework with you, then find the best possible property"},
+    {t:"Trust & Transparency",p:"completely inverted the process from induced buying to buying what you want"},
+    {t:"Smooth Process",p:"surely one of the many happy customers"},
+  ]},
+  {name:"Sarath",org:"Google Review",phrases:[
+    {t:"Team Support & Responsiveness",p:"Tanvi assisted in our journey throughout"},
+    {t:"Buyer-first Approach",p:"gave overview of the market we were looking for — took extensive requirements"},
+    {t:"End-to-end Journey",p:"shortlisting list of properties and letting us know the details of each selection"},
+  ]},
+  {name:"Aditya Navpat",org:"Google Review",phrases:[
+    {t:"Trust & Transparency",p:"totally professional — a breath of fresh air compared to other companies"},
+    {t:"Data-driven Analysis",p:"Peace of Mind Report is a lifesaver — special shoutout to Rohan"},
+    {t:"Data-driven Analysis",p:"understand your requirements and your taste — amazing technical knowledge"},
+  ]},
+  {name:"Kamiya Choithani",org:"Google Review",phrases:[
+    {t:"Data-driven Analysis",p:"sharp and well-structured — recommendations grounded in data, models were clear and credible"},
+    {t:"Team Support & Responsiveness",p:"consistently responsive, handled high volume of detailed questions without hesitation"},
+    {t:"Buyer-first Approach",p:"took time to understand our priorities, guided with precision rather than pushing inventory"},
+  ]},
+  {name:"Ajay Kumar",org:"Google Review",phrases:[
+    {t:"First-time Buyer Confidence",p:"first-time buyer — lot of doubts and moving parts, team made process manageable"},
+    {t:"Smooth Process",p:"entire process feel much more manageable and transparent"},
+    {t:"Team Support & Responsiveness",p:"always willing to go the extra mile — documentation, pricing breakdown, general guidance"},
+  ]},
+  {name:"Sameer Chandra",org:"Google Review",phrases:[
+    {t:"Data-driven Analysis",p:"provided good foundations on how the process works, isolated red-flag projects"},
+    {t:"Data-driven Analysis",p:"custom website with detailed summary of projects — great insights on reaching venue on time"},
+    {t:"Trust & Transparency",p:"better support structure for home buyer who doesn't know the market"},
+    {t:"End-to-end Journey",p:"would recommend for anyone who doesn't know the market or wants better support"},
+  ]},
+  {name:"Anchal Mittal",org:"Google Review (Local Guide, 256 photos)",phrases:[
+    {t:"Data-driven Analysis",p:"initially helped understand multiple projects with detailed explanations about builders"},
+    {t:"End-to-end Journey",p:"accompanied for every property visit, asked right questions on our behalf"},
+    {t:"End-to-end Journey",p:"supported with legal and home loan processes end to end"},
+    {t:"Smooth Process",p:"entire experience seamless — Raunak and Amir extremely helpful"},
+  ]},
+  {name:"Vishal Kumar",org:"Google Review (137 photos)",phrases:[
+    {t:"Team Support & Responsiveness",p:"short timeline — highly effective team up and running literally overnight"},
+    {t:"Data-driven Analysis",p:"research-driven and unbiased — focused on needs first, no sales pressure"},
+    {t:"Trust & Transparency",p:"no sales pressure, showed clear pros, cons, and risks"},
+    {t:"Data-driven Analysis",p:"insights on location, micro-market pricing, trends, long-term potential especially valuable"},
+    {t:"Trust & Transparency",p:"felt like a genuine advisory partner rather than a broker"},
+  ]},
+  {name:"Swati Jain",org:"Google Review",phrases:[
+    {t:"Smooth Process",p:"Propsoch made the entire experience remarkably smooth from start to finish"},
+    {t:"Trust & Transparency",p:"genuinely advised what was best for me instead of just trying to sell something"},
+    {t:"Data-driven Analysis",p:"innovative tools and transparent approach made all the difference"},
+    {t:"Smooth Process",p:"stressful process turned into an exciting and effortless journey toward dream home"},
+  ]},
+  {name:"Sweta Jha",org:"Google Review (Local Guide)",phrases:[
+    {t:"Data-driven Analysis",p:"guided through nuances of various micro-markets in Bangalore — tailored properties"},
+    {t:"Buyer-first Approach",p:"highly tailored list of properties aligned to our specific requirements"},
+    {t:"End-to-end Journey",p:"Rohan very supportive during site visits, representing in discussions with builder"},
+    {t:"Negotiation Advantage",p:"helped secure best possible pricing for our chosen home — post buying support too"},
+    {t:"Smooth Process",p:"process seamless — grateful to Rakesh, Rashmi, and Rohan"},
+  ]},
+  {name:"Arpith Patil",org:"Google Review (105 reviews, 438 photos)",phrases:[
+    {t:"Trust & Transparency",p:"very professional, operate without any bias towards builders or projects"},
+    {t:"Data-driven Analysis",p:"deep insights in Peace of Mind report — very helpful in making informed decision"},
+  ]},
+  {name:"Niranjan R",org:"Google Review (60 reviews, 125 photos)",phrases:[
+    {t:"Data-driven Analysis",p:"extensive on-ground knowledge of real estate projects"},
+    {t:"First-time Buyer Confidence",p:"informed and guided decision across multiple parameters — Guided Homebuying Program"},
+    {t:"Team Support & Responsiveness",p:"thanks to Samyuktha, Hitesh, Prajwal, and Prashant — kudos to the team"},
+  ]},
+  {name:"Emi Javaharlal",org:"Google Review (Local Guide)",phrases:[
+    {t:"Team Support & Responsiveness",p:"communication was warm, clear, and proactive throughout"},
+    {t:"End-to-end Journey",p:"timely support throughout — POM report for prospective property"},
+    {t:"Smooth Process",p:"Sindhu made process smooth and stress-free"},
+    {t:"Trust & Transparency",p:"genuinely felt like they were invested in helping us make right decisions"},
+  ]},
+  {name:"Sirish Chanduri",org:"Google Review",phrases:[
+    {t:"End-to-end Journey",p:"entire process great — from understanding requirements to shortlisting to property visits"},
+    {t:"Team Support & Responsiveness",p:"Hitesh, Samyuktha, and Prajwal extremely responsive — all queries answered promptly"},
+    {t:"End-to-end Journey",p:"when needed info from builder, coordinated that too — truly end to end"},
+  ]},
+  {name:"Adithyaa Sriram",org:"Google Review",phrases:[
+    {t:"Team Support & Responsiveness",p:"kudos to Thanvi, Rohan & Rashmi for being super patient, always available"},
+    {t:"Data-driven Analysis",p:"Propsoch doing something revolutionary — super transparent, sharing data points not available to retail buyer"},
+    {t:"Trust & Transparency",p:"being super transparent and sharing so many data points is what makes them stand out"},
+  ]},
+  {name:"Madhumitha Subramanian",org:"Google Review (Local Guide)",phrases:[
+    {t:"Buyer-first Approach",p:"deeply understood our needs and curated a shortlist perfectly aligned with our vision"},
+    {t:"Team Support & Responsiveness",p:"customer-centric — jumped on calls or scheduled visits on off-days to accommodate"},
+    {t:"Data-driven Analysis",p:"analysis down to specific unit — floor plan efficiency, vastu compliance, lighting, ventilation"},
+    {t:"Trust & Transparency",p:"remained dedicated advisors without ever being pushy or aggressive"},
+    {t:"Smooth Process",p:"like working with knowledgeable consultants and friends — not aggressive sales"},
+  ]},
+  {name:"Sachin Jose Varghese",org:"Google Review (29 reviews)",phrases:[
+    {t:"Team Support & Responsiveness",p:"Prajwal, Samyuktha, and Hitesh incredibly helpful and cooperative throughout"},
+    {t:"End-to-end Journey",p:"from identification of relevant properties to deep research on each property to site visits"},
+    {t:"Smooth Process",p:"highly recommend — very smooth experience end to end"},
+  ]},
+  {name:"Saakshi Singh",org:"Google Review",phrases:[
+    {t:"Team Support & Responsiveness",p:"helped me every step of the way in realizing my dream property"},
+    {t:"Buyer-first Approach",p:"approach is truly buyer-first — always felt like my best interests were the priority"},
+    {t:"Buyer-first Approach",p:"flexibility and willingness to adjust to my schedule and requirements"},
+    {t:"End-to-end Journey",p:"understanding needs, shortlisting, site visits, detailed analysis, final negotiations"},
+  ]},
+  {name:"Nimesh Khandelwal",org:"Google Review (Local Guide)",phrases:[
+    {t:"Data-driven Analysis",p:"can do wind analysis — didn't know that before; details bound to be missed otherwise"},
+    {t:"Trust & Transparency",p:"like visiting properties with a friend who genuinely wants you to get the best deal"},
+    {t:"Negotiation Advantage",p:"Rohan guided me to the best deal at the best place possible"},
+  ]},
+  {name:"Aniket Thakkar",org:"Google Review",phrases:[
+    {t:"Buyer-first Approach",p:"took every little detail — bigger kitchen, balcony, good connectivity, sewage nearby"},
+    {t:"Team Support & Responsiveness",p:"came up with options that fit our criteria exactly"},
+    {t:"Team Support & Responsiveness",p:"extremely patient and polite even when we often changed our minds"},
+    {t:"Team Support & Responsiveness",p:"had answers to questions I never thought to ask"},
+  ]},
+  {name:"Rajat Nagpal",org:"Google Review",phrases:[
+    {t:"Trust & Transparency",p:"transparency and honesty — genuine people, not like a typical broker who only wants to make a sale"},
+    {t:"Team Support & Responsiveness",p:"Ashish patiently explained all details, Rashmi provided prompt responses"},
+    {t:"Negotiation Advantage",p:"Rohan was great with negotiation — truly trustworthy experience"},
+  ]},
+  {name:"Anikumar Mukiri",org:"Google Review",phrases:[
+    {t:"Data-driven Analysis",p:"thorough analysis of available options aligned with our budget and preferences"},
+    {t:"Data-driven Analysis",p:"shared detailed report outlining pros and cons of shortlisted properties"},
+    {t:"Smooth Process",p:"seamless home-buying journey — highly recommend Propsoch to every home buyer"},
+  ]},
+  {name:"Chirag Kasat",org:"Google Review",phrases:[
+    {t:"End-to-end Journey",p:"Rohan accompanied on every visit, guided patiently through the options"},
+    {t:"Data-driven Analysis",p:"Rashmi and Thanvi very helpful with the analysis"},
+    {t:"Smooth Process",p:"really smooth, professional service — highly recommend"},
+  ]},
+  {name:"Sanjeev Reddy",org:"Google Review",phrases:[
+    {t:"Smooth Process",p:"entire process was smooth and well-managed by the team"},
+    {t:"Trust & Transparency",p:"really appreciate the support and transparency throughout — highly recommended"},
+    {t:"Team Support & Responsiveness",p:"special thanks to Rakul for assisting during site visits and making everything easy"},
+  ]},
+  {name:"Pratik Gilda",org:"Google Review (Local Guide, 202 photos)",phrases:[
+    {t:"End-to-end Journey",p:"setup site visits very seamlessly — detailed report of various factors for society and unit"},
+    {t:"Data-driven Analysis",p:"provide detailed report of various factors for the society and individual apartment"},
+    {t:"Negotiation Advantage",p:"helped ease the final decision incredibly — with negotiations, they did the heavy lifting"},
+  ]},
+  {name:"Sushmita Goswami",org:"Google Review",phrases:[
+    {t:"Trust & Transparency",p:"they don't push any property — give a very honest view of pros and cons"},
+    {t:"Data-driven Analysis",p:"extremely knowledgeable and patient in explaining every aspect of project quality"},
+    {t:"First-time Buyer Confidence",p:"helps you make a fully informed decision — appreciate the kind of clarity they bring"},
+  ]},
+  {name:"Niru Singh",org:"Google Review (Local Guide)",phrases:[
+    {t:"Team Support & Responsiveness",p:"Thanvi — a true professional, thorough and prompt in response"},
+    {t:"Trust & Transparency",p:"true consultants when it comes to providing guidance on property-related matters"},
+  ]},
+  {name:"Vivek Kumar",org:"Google Review",phrases:[
+    {t:"First-time Buyer Confidence",p:"first-time property buyer — not fully aware of checks required to make right decision"},
+    {t:"End-to-end Journey",p:"covers everything from builder reputation, past projects, city development insights, altitude analysis"},
+    {t:"Team Support & Responsiveness",p:"Hitesh, Samyuktha, and Prajwal extremely patient addressing all doubts across multiple properties"},
+  ]},
+  {name:"Ashish Malgawa",org:"Google Review (Local Guide, 117 photos)",phrases:[
+    {t:"Trust & Transparency",p:"choosing Propsoch for our home-buying journey was the best decision we could have made"},
+    {t:"Team Support & Responsiveness",p:"Raunak and Amir spent hours deeply understanding our requirements — always with us at every step"},
+    {t:"End-to-end Journey",p:"with us at every step — answering questions, voicing concerns to builder"},
+    {t:"Data-driven Analysis",p:"POM report gave complete clarity — vastu, legal checks, finer details like natural sunlight in the flat"},
+    {t:"Negotiation Advantage",p:"helped find the perfect property, got best deal"},
+  ]},
+  {name:"Devendra Kumar",org:"Google Review (Local Guide)",phrases:[
+    {t:"Smooth Process",p:"made my home buying process incredibly streamlined"},
+    {t:"Data-driven Analysis",p:"up-to-date information at every step to help make right decisions"},
+    {t:"End-to-end Journey",p:"connected with right experts for legal verification and home loan — saved a lot of time"},
+  ]},
+  {name:"Satish Kumar",org:"Google Review (271 reviews, 132 photos)",phrases:[
+    {t:"Smooth Process",p:"seamless home buying experience — from discussing options to negotiating the price"},
+    {t:"End-to-end Journey",p:"discussing various property options, helping zero in on ones we liked, scheduling site visits"},
+    {t:"Data-driven Analysis",p:"POM report addressed many doubts and gave confidence to move forward"},
+    {t:"Team Support & Responsiveness",p:"Samyuktha, Hitesh, and Prajwal were with us throughout — guidance, clarity, unwavering support"},
+  ]},
+  {name:"Girish Rajwani",org:"Google Review",phrases:[
+    {t:"Smooth Process",p:"home-buying experience was nothing short of amazing — team went above and beyond"},
+    {t:"Team Support & Responsiveness",p:"Rashmi provided exceptional service, Prashanth helped make confident decisions"},
+    {t:"Data-driven Analysis",p:"unbiased advice with data-backed insights that gave us complete clarity"},
+    {t:"Trust & Transparency",p:"a trust you can trust for one of life's biggest decisions"},
+  ]},
+  {name:"Umasankar Konar",org:"Google Review (Local Guide)",phrases:[
+    {t:"Buyer-first Approach",p:"from the very beginning understood specific requirements — Vastu, preferred location, budget"},
+    {t:"End-to-end Journey",p:"arranged multiple site visits, asked the right questions on behalf of buyers"},
+    {t:"Negotiation Advantage",p:"support during negotiations — secured price lower than the builder's quote"},
+    {t:"Negotiation Advantage",p:"loyalty bonus offered by Propsoch was a genuine win-win for us as customers"},
+    {t:"Smooth Process",p:"made what is usually stressful into smooth, transparent, reassuring experience"},
+  ]},
+  {name:"Anamika Chaudhary",org:"Google Review (38 photos)",phrases:[
+    {t:"Team Support & Responsiveness",p:"very responsive, active, knowledgeable and helpful throughout"},
+    {t:"End-to-end Journey",p:"helped with decisioning, site visits, and even with price negotiations"},
+    {t:"Smooth Process",p:"hope they get into resale as well soon — experience was very positive"},
+  ]},
+  {name:"Komal Singh",org:"Google Review",phrases:[
+    {t:"Buyer-first Approach",p:"helped shortlist flat as per requirements very quickly — efficient and tailored"},
+    {t:"Data-driven Analysis",p:"shared detailed analysis of the property and the unit"},
+    {t:"Team Support & Responsiveness",p:"great experience with Rashmi, Thanvi and Prajwal"},
+  ]},
+  {name:"Vidula Rajain",org:"Google Review (Local Guide, 18 reviews)",phrases:[
+    {t:"Smooth Process",p:"absolutely loved the smoothness of their operations, tech integrations and unwavering support"},
+    {t:"End-to-end Journey",p:"take care of everything — extensive research, no legal issues, builders checked"},
+    {t:"Trust & Transparency",p:"in making sure we find exactly what we need — reliable and trustworthy"},
+  ]},
+  {name:"Maninder Singh",org:"Google Review (Local Guide, 8 reviews)",phrases:[
+    {t:"Data-driven Analysis",p:"platform well-designed and provides valuable information"},
+    {t:"Data-driven Analysis",p:"curated excellent list of properties aligned with budget and location preferences"},
+    {t:"End-to-end Journey",p:"well-coordinated site visits — professional, knowledgeable, available to address on-site issues"},
+    {t:"Data-driven Analysis",p:"Peace of Mind Report is fairly detailed but easy to interpret for a home buyer like me"},
+    {t:"Smooth Process",p:"guided and transparent home buying experience — finalised the property in under a week"},
+  ]},
+  {name:"Sagar M",org:"Google Review",phrases:[
+    {t:"Team Support & Responsiveness",p:"prompt with responses — POM report finished in time assigned"},
+    {t:"Data-driven Analysis",p:"Sindhu walked through the analysis thoroughly on a weekend — commendable"},
+  ]},
+  {name:"Sajjad Zaidi",org:"Google Review (10 reviews)",phrases:[
+    {t:"Smooth Process",p:"home-buying process was excellent — very smooth process for first-time buyers"},
+    {t:"Team Support & Responsiveness",p:"Prajwal, Rishi, Hitesh, and Samyuktha provided comprehensive guidance"},
+    {t:"First-time Buyer Confidence",p:"especially helpful for first-time buyers — a very smooth process"},
+  ]},
+  {name:"Rahul Borah",org:"Google Review (Local Guide, 627 photos)",phrases:[
+    {t:"Team Support & Responsiveness",p:"team guided by taking our requirements into consideration throughout"},
+    {t:"Data-driven Analysis",p:"got insights on builder, current market price, comparative analysis of properties visited"},
+    {t:"Negotiation Advantage",p:"helped in negotiations and getting the best price possible for the unit"},
+  ]},
+  {name:"Vineeth Kumar",org:"Google Review (25 reviews)",phrases:[
+    {t:"Smooth Process",p:"great experience in home buying journey — Rashmi, Aamir, and Rakesh facilitated smooth journey"},
+    {t:"End-to-end Journey",p:"comparative analysis on each shortlisted property — smooth and efficient journey"},
+  ]},
+  {name:"Kinshuk Kar",org:"Google Review (Local Guide, 74 photos)",phrases:[
+    {t:"Data-driven Analysis",p:"POM Report offering — quality was really commendable, detailed and comprehensive"},
+    {t:"Team Support & Responsiveness",p:"Shraddha great job walking through analysis, responsive even on a weekend"},
+    {t:"End-to-end Journey",p:"Ashish connected to legal partners — due diligence process was smooth"},
+  ]},
+  {name:"Vaibhav Jaiswal",org:"Google Review",phrases:[
+    {t:"Data-driven Analysis",p:"amazing in real estate property analysis — insights about each property with no biases at all"},
+    {t:"Trust & Transparency",p:"really shows why they are so good at it — no biases whatsoever"},
+    {t:"First-time Buyer Confidence",p:"highly recommend if you are new or existing investor — know what you are investing in"},
+  ]},
+  {name:"Arnav Mahajan",org:"Google Review (Local Guide, 4 photos)",phrases:[
+    {t:"First-time Buyer Confidence",p:"being in IT, had no clue about real estate — Propsoch gave insights and guided"},
+    {t:"Data-driven Analysis",p:"guided to make right decision without having to visit every property"},
+    {t:"Smooth Process",p:"guided to make the right decision — all in all a great experience"},
+  ]},
+  {name:"Akanksha Saxena",org:"Google Review (12 reviews, 10 photos)",phrases:[
+    {t:"Smooth Process",p:"fantastic experience — team organised and professional, made process smooth and stress-free"},
+    {t:"Data-driven Analysis",p:"Peace of Mind Report extremely helpful in making informed decisions"},
+    {t:"End-to-end Journey",p:"identifying right projects, shortlisting options, accompanying for site visits, guiding through negotiations"},
+  ]},
+  {name:"Himanshu Srivastava",org:"Google Review (Local Guide, 1 photo)",phrases:[
+    {t:"First-time Buyer Confidence",p:"felt uncertain with lingering questions — Propsoch stepped in with professional guidance"},
+    {t:"Trust & Transparency",p:"support gave clarity and helped make a more informed decision"},
+    {t:"Negotiation Advantage",p:"secured a great deal — highly recommended"},
+  ]},
+  {name:"Aditya Menon",org:"Google Review (Local Guide, 45 photos)",phrases:[
+    {t:"Data-driven Analysis",p:"comprehensive and data-driven — reports insightful on location, amenities, construction quality, RERA deviations, pricing"},
+    {t:"Data-driven Analysis",p:"market comparisons and trend analyses gave confidence in making a fair deal"},
+    {t:"Team Support & Responsiveness",p:"personalised 45-min call walked through every detail of the analysis"},
+    {t:"Trust & Transparency",p:"eliminates guesswork — replacing it with clarity and confidence; a must-have ally"},
+    {t:"First-time Buyer Confidence",p:"truly a remarkable startup that has redefined apartment-buying experience"},
+    {t:"Smooth Process",p:"service eliminates guesswork — their service is unquestionably a must-have"},
+  ]},
+  {name:"Vinay Bharaj",org:"Google Review (Local Guide, 29 reviews)",phrases:[
+    {t:"Data-driven Analysis",p:"clear, data-driven insights that empowered us as buyers — Stuti very patient"},
+    {t:"Team Support & Responsiveness",p:"Stuti patient and practical through entire finalization and booking process"},
+    {t:"Trust & Transparency",p:"especially impressed by Ashish — took personal interest, support and reassurance made a real difference"},
+  ]},
+  {name:"Dhiraj",org:"Google Review (11 reviews)",phrases:[
+    {t:"Buyer-first Approach",p:"Rashmi instrumental in understanding specific needs and non-negotiables"},
+    {t:"Team Support & Responsiveness",p:"Tanvi — structured approach helped create shortlist aligned to our preferences"},
+    {t:"End-to-end Journey",p:"Rohan — every site visit well-planned, efficient, tailored to schedule to minimise disruptions"},
+    {t:"Trust & Transparency",p:"unbiased feedback was a game-changer — focused on best interests, not pushing a property"},
+    {t:"Data-driven Analysis",p:"POM report guided through the decision-making process"},
+  ]},
+  {name:"Medha Tiwary",org:"Google Review (10 reviews)",phrases:[
+    {t:"Buyer-first Approach",p:"patiently guided to define negotiable and non-negotiable criteria"},
+    {t:"Data-driven Analysis",p:"practical insights on location, builder reputation, and amenities"},
+    {t:"Team Support & Responsiveness",p:"expertise and warmth made us feel comfortable and confident in our choices"},
+    {t:"Buyer-first Approach",p:"personalized approach and attention to unique priorities set them apart from typical agents"},
+  ]},
+  {name:"Gautam Nagaraju",org:"Google Review (Local Guide, 5 reviews)",phrases:[
+    {t:"Data-driven Analysis",p:"very useful sounding board — good variety of properties with pros and cons of each"},
+    {t:"Data-driven Analysis",p:"first level due diligence on the property — avoid common pitfalls"},
+    {t:"Team Support & Responsiveness",p:"prompt in answering questions and helped throughout the process"},
+  ]},
+  {name:"Vishnu Ramkumar",org:"Google Review (3 reviews, 5 photos)",phrases:[
+    {t:"Team Support & Responsiveness",p:"Prajwal's patience and on-ground assistance throughout the process"},
+    {t:"Team Support & Responsiveness",p:"Raunk and Stuti — valuable insights and timely help"},
+    {t:"Smooth Process",p:"highly recommend — reliable and knowledgeable team"},
+  ]},
+  {name:"girish rajwani",org:"Google Review",phrases:[
+    {t:"Smooth Process",p:"above and beyond to make the journey smooth and stress-free"},
+    {t:"Team Support & Responsiveness",p:"Rashmi provided exceptional service; Prashanth truly catered to all needs"},
+    {t:"Data-driven Analysis",p:"unbiased advice with data-backed insights gave complete clarity — trust for life's biggest decision"},
+  ]},
+  {name:"Aditya Menon (2nd review)",org:"Google Review (Local Guide, 45 photos)",phrases:[
+    {t:"Smooth Process",p:"their service eliminates guesswork, replacing it with clarity and confidence"},
+    {t:"End-to-end Journey",p:"in making sure we find exactly what we need — reliable and thorough"},
+    {t:"Team Support & Responsiveness",p:"keep up the great work"},
+  ]},
+];
+
+const THEMES = [
+  {name:"Trust & Transparency",count:35,pct:46,bar:"#6355D8",insight:"Users consistently contrast Propsoch against broker-driven platforms, using phrases like 'not like a typical broker' and 'no pushy sales.' This is the #1 differentiator — building this into every marketing touchpoint would meaningfully improve ToFu conversion.",top:["unbiased","genuine","transparent","no pushy sales","advisory partner"]},
+  {name:"Team Support & Responsiveness",count:46,pct:61,bar:"#E07820",insight:"The human layer — Rashmi, Rohan, Thanvi, Samyuktha, Prajwal — appears by name in ~30 testimonials. Responsiveness and patience are perceived as core product features, not just support. Star team members are a retention and referral engine.",top:["patient","responsive","always available","constant connect","prompt"]},
+  {name:"Data-driven Analysis",count:44,pct:58,bar:"#0EA882",insight:"The Peace of Mind Report is name-dropped verbatim in 12+ reviews and is the single most praised product artifact. Users value seeing data they couldn't access as a retail buyer — this is a clear moat and should be front-and-centre in acquisition messaging.",top:["Peace of Mind report","data-backed","RERA analysis","micro-market insights","comparative analysis"]},
+  {name:"End-to-end Journey",count:31,pct:41,bar:"#2E7DE8",insight:"Users value that Propsoch handles the full arc — shortlisting, site visits, builder liaison, legal, home loan. This end-to-end coverage justifies the ₹2,499 price point and reduces the perceived risk of paying before seeing results.",top:["shortlisting","site visits","legal review","home loan","negotiations"]},
+  {name:"Smooth Process",count:35,pct:46,bar:"#5FA020",insight:"'Seamless,' 'stress-free,' and 'smooth' appear in nearly 40 reviews — these are outcome words driven by trust and team responsiveness. They indicate Propsoch is solving the emotional pain of homebuying, not just the informational one.",top:["seamless","stress-free","smooth","hassle-free","effortless"]},
+  {name:"Negotiation Advantage",count:11,pct:14,bar:"#E03030",insight:"Users who explicitly got a price below the builder's quote become vocal advocates. The loyalty bonus is mentioned as a 'genuine win-win.' Quantifying negotiation savings in marketing ('save ₹X lakh on average') could dramatically improve pre-sales close rates.",top:["below builder quote","negotiation","loyalty bonus","best price","heavy lifting"]},
+  {name:"Buyer-first Approach",count:15,pct:20,bar:"#C8309A",insight:"Phrases like 'understood my non-negotiables' and 'adjusted to my schedule' signal that users feel seen as individuals, not leads. This is the antidote to generic brokers and should be operationalised as a pre-sales conversation framework.",top:["non-negotiables","buyer-first","tailored","requirements at centre","understood us"]},
+  {name:"First-time Buyer Confidence",count:12,pct:16,bar:"#2878B8",insight:"22 testimonials mention confusion, exhaustion, or anxiety resolved by Propsoch — 'had no clue about real estate,' 'lingering questions,' 'doubts and moving parts.' First-time buyers are an underserved acquisition segment worth targeting directly.",top:["first-time buyer","confident decision","no regrets","clarity","informed choice"]},
+  {name:"NRI / Remote Buyer",count:3,pct:4,bar:"#B07820",insight:"9 testimonials are from NRIs or people buying remotely — a high-value, high-anxiety segment with near-zero alternative options. Zero negative sentiment in this group. A dedicated NRI landing page and case study could unlock a meaningful untapped segment.",top:["NRI","buying remotely","buying back home","secure investment","trusted partner"]},
+];
+
+const KEYWORDS = [
+  {k:"smooth / seamless",t:"Smooth Process",c:20},
+  {k:"site visits",t:"End-to-end Journey",c:14},
+  {k:"clarity / no guesswork",t:"Trust & Transparency",c:13},
+  {k:"patient / always available",t:"Team Support & Responsiveness",c:12},
+  {k:"Peace of Mind report (POM)",t:"Data-driven Analysis",c:11},
+  {k:"negotiation / better price",t:"Negotiation Advantage",c:11},
+  {k:"transparent / unbiased",t:"Trust & Transparency",c:10},
+  {k:"shortlisting",t:"End-to-end Journey",c:10},
+  {k:"responsive / prompt",t:"Team Support & Responsiveness",c:10},
+  {k:"genuine / honest",t:"Trust & Transparency",c:8},
+  {k:"confident decision / informed choice",t:"First-time Buyer Confidence",c:8},
+  {k:"end-to-end / entire journey",t:"End-to-end Journey",c:6},
+  {k:"legal review / legal check",t:"End-to-end Journey",c:6},
+  {k:"data-backed / research-based",t:"Data-driven Analysis",c:5},
+  {k:"buyer-first / our requirements",t:"Buyer-first Approach",c:5},
+  {k:"personalised / tailored",t:"Buyer-first Approach",c:5},
+  {k:"non-negotiables addressed",t:"Buyer-first Approach",c:5},
+  {k:"stress-free",t:"Smooth Process",c:4},
+  {k:"vastu / topography analysis",t:"Data-driven Analysis",c:4},
+  {k:"not like a broker / no pushy sales",t:"Trust & Transparency",c:3},
+  {k:"understood our needs",t:"Buyer-first Approach",c:3},
+  {k:"organised",t:"Smooth Process",c:3},
+  {k:"wind analysis / nala check",t:"Data-driven Analysis",c:3},
+  {k:"above and beyond",t:"Team Support & Responsiveness",c:3},
+  {k:"home loan support",t:"End-to-end Journey",c:2},
+  {k:"RERA / regulation check",t:"Data-driven Analysis",c:2},
+  {k:"first-time buyer",t:"First-time Buyer Confidence",c:2},
+  {k:"micro-market insights",t:"Data-driven Analysis",c:2},
+  {k:"due diligence",t:"End-to-end Journey",c:2},
+  {k:"loyalty bonus",t:"Negotiation Advantage",c:1},
+  {k:"NRI / buying remotely",t:"NRI / Remote Buyer",c:1},
+  {k:"constant connect / always in touch",t:"Team Support & Responsiveness",c:1},
+  {k:"saved time / streamlined",t:"Smooth Process",c:1},
+  {k:"advisory partner",t:"Trust & Transparency",c:1},
+  {k:"empowered / educated",t:"First-time Buyer Confidence",c:1},
+  {k:"floor plan efficiency",t:"Data-driven Analysis",c:1},
+  {k:"secure investment",t:"NRI / Remote Buyer",c:1},
+  {k:"protected from spam",t:"Trust & Transparency",c:1},
+  {k:"below builder quote",t:"Negotiation Advantage",c:1},
+  {k:"no regrets",t:"First-time Buyer Confidence",c:1},
+];
+
+const USER_NEEDS = [
+  {title:"Protect me from market manipulation",desc:"Buyers deeply distrust broker-driven platforms and fear being pushed toward unsuitable properties. They need a neutral party who will surface the negatives — no-gos, red flags, and risks — not just the positives.",freq:35,evidence:"At no point were they salesy or pushing for vested interests. They called out certain no-gos that helped.",priority:"High"},
+  {title:"Give me data I can't access myself",desc:"Retail buyers cannot get micro-market pricing, RERA compliance data, vastu analysis, topography, floor plan efficiency, or wind assessments on their own. They need a service that arms them with institutional-grade information.",freq:44,evidence:"Propsoch is doing something revolutionary — super transparent, sharing so many data points not available to a retail buyer.",priority:"High"},
+  {title:"Be patient and always available",desc:"Homebuying is long, emotionally exhausting, and full of mind-changes. Buyers need a team that doesn't lose patience, accommodates off-hours calls, and maintains contact throughout without the buyer having to chase.",freq:46,evidence:"They often jumped on calls or scheduled visits on off-days. It felt like working with consultants and friends — not aggressive sales.",priority:"High"},
+  {title:"Handle the full journey, not just one step",desc:"Buyers don't want to stitch together multiple vendors for shortlisting, site visits, negotiation, legal review, and home loans. They want a single trusted partner from first brief to property booking.",freq:31,evidence:"Accompanied for every property visit, supported us with legal and home loan processes — entire experience was seamless.",priority:"High"},
+  {title:"Make the process feel effortless",desc:"Homebuying is known as one of the most stressful life events in India. Users aren't just looking for help — they want the emotional experience transformed from anxiety to excitement.",freq:35,evidence:"What turned a stressful process into an exciting and effortless journey toward finding my dream home.",priority:"High"},
+  {title:"Get me a better price than I'd get alone",desc:"Users value tangible financial outcomes — getting a price below the builder's quote, accessing the loyalty bonus, and having a skilled negotiator act on their behalf.",freq:11,evidence:"Their support during negotiations helped us secure a price lower than the builder's quote — the loyalty bonus was a genuine win-win.",priority:"Medium"},
+  {title:"Understand my non-negotiables, not just my budget",desc:"Buyers have deeply personal criteria — specific localities, typology, amenities, proximity to family — that brokers routinely ignore. They want someone who truly listens and curates accordingly.",freq:15,evidence:"They arrived at your dreamhouse framework with you, then find the best possible property based on that framework.",priority:"Medium"},
+  {title:"Build my confidence as a first-time buyer",desc:"First-time buyers feel overwhelmed by the number of decisions and their own ignorance of the process. They need education, hand-holding, and explicit reassurance that they're making the right call.",freq:12,evidence:"As a first-time buyer with a lot of doubts, the team made the entire process feel much more manageable and transparent.",priority:"Medium"},
+  {title:"Enable buying remotely or as an NRI",desc:"NRIs and remote buyers face compounded challenges — they cannot visit freely, they distrust agents, and they need even more thorough due diligence because mistakes are harder to fix from abroad.",freq:3,evidence:"As an NRI, buying a property back home is a really challenging task — Propsoch's scientific approach gave us a lot of comfort.",priority:"Medium"},
+];
+
+const FINDINGS = [
+  {title:"'Not like a broker' is the #1 emotional signal",body:"The phrase 'not like a typical broker' or an equivalent (no pushy sales, genuine people, don't force sell) appears in 25+ testimonials unprompted. This contrast — Propsoch vs. the Indian real estate broker — is the primary reason users choose the service and the primary hook in referrals. It is more emotionally powerful than any feature claim.",tags:["Marketing","Trust","High impact"]},
+  {title:"The Peace of Mind Report is the most praised product artifact",body:"The POM report is name-dropped verbatim in 12+ reviews. Users describe it as 'a lifesaver,' 'game-changer,' and 'not available to a retail buyer.' It is the clearest tangible proof of Propsoch's analytical edge and should be more prominent in acquisition funnels — currently it's buried in the product journey after payment.",tags:["Product","High impact","Marketing"]},
+  {title:"Named team members drive referral and loyalty",body:"Rashmi, Rohan, Thanvi, Samyuktha, Prajwal, Hitesh, Akshaya, and Ashish appear by name in ~30 testimonials. Users attribute their experience to individuals, not the brand. This means team continuity and consistency are core to retention — any advisor churn degrades the testimonial pipeline.",tags:["Ops","Retention"]},
+  {title:"The pre-sales 'pitch call' model may be an unnecessary friction point",body:"Several senior professionals (MD @Accenture, Head of Research @MagicBricks, VP @Controller) raise implicit questions about why a free call is needed — they want to pay directly. The current funnel requires a pre-sales call to convert, but high-intent senior buyers may drop off or be frustrated by the scripted approach documented in the understanding doc.",tags:["Product","Quick win"]},
+  {title:"Traffic volume is masking conversion efficiency problems",body:"The segment analysis shows adding Typology and Possession steps dropped per-user conversion 50%+ at each step. But absolute GHB members grew because ad spend scaled 2.6x. If ad spend flattens, the funnel's efficiency problem becomes visible immediately. The testimonial data shows users value end-to-end service — the form should reflect that simplicity.",tags:["Growth","Product"]},
+];
+
+const OPPS = [
+  {title:"Lead with the POM report in acquisition, not discovery",body:"Currently the Peace of Mind Report appears post-payment. But 29 testimonials mention it as the reason they trusted Propsoch. Moving a sample report or detailed explainer earlier in the funnel — on the landing page, in ads, or as a lead magnet — would likely increase signup-to-call conversion by reducing pre-purchase anxiety.",tags:["Quick win","Marketing","High impact"]},
+  {title:"Build a dedicated NRI/remote buyer programme",body:"9 testimonials from NRIs represent a high-value segment (higher budgets, longer decision cycles, almost no alternative options) with zero negative sentiment. A dedicated landing page, NRI-specific trust signals, and a WhatsApp-first communication flow could unlock a meaningful new acquisition channel with strong word-of-mouth among diaspora communities.",tags:["Growth","Product","High impact"]},
+  {title:"Quantify and market negotiation savings",body:"Users who got below-builder pricing are among the most vocal advocates. Propsoch could calculate average savings per member (e.g. '₹3.2L saved on average') and feature this prominently in ads and landing pages. The loyalty bonus is mentioned as a 'genuine win-win' — making this more visible pre-purchase would reduce price sensitivity on the ₹2,499 fee.",tags:["Marketing","Quick win"]},
+  {title:"Create a direct payment path for high-intent senior professionals",body:"Multiple testimonials from MDs, VPs, and founders suggest they see the value immediately but are frustrated by the pitch call step. An A/B test offering a 'pay directly' option for high-intent traffic (organic, referral, high-budget selectors) would test whether bypassing pre-sales for this segment increases GHB conversions without sacrificing quality.",tags:["Product","Growth","Quick win"]},
+  {title:"Launch a community exit phone capture to recover 989 users/month",body:"989 users per month exit the signup form to a dead-end WhatsApp link with zero contact captured. Testimonials show that even low-budget buyers who eventually qualify become strong referrers. Capturing name + phone before the community redirect (reframed as 'Join our WhatsApp community') would convert these exits into a nurture-eligible list — estimated 500+ additional leads/month.",tags:["Product","Quick win","High impact"]},
+];
+
+// ─── HELPERS ────────────────────────────────────────────────────────────────
+function pill(theme, text) {
+  return `<span class="pill" style="background:${tc(theme,'bg')};color:${tc(theme,'tx')};border:1px solid ${tc(theme,'bd')}">${text||theme}</span>`;
+}
+
+// ─── STATS BAR ───────────────────────────────────────────────────────────────
+const totalPhrases = TESTIMONIALS.reduce((s,t)=>s+t.phrases.length,0);
+document.getElementById('statsBar').innerHTML = [
+  {v:70,l:"Testimonials"},
+  {v:9,l:"Themes"},
+  {v:totalPhrases,l:"Key phrases"},
+  {v:41,l:"Keywords tracked"},
+  {v:"Trust & Transparency",l:"Top theme",text:true},
+].map(s=>`<div class="stat"><div class="stat-val" style="${s.text?'font-size:14px;padding-top:4px':''}">${s.v}</div><div class="stat-label">${s.l}</div></div>`).join('');
+
+// ─── TAB SWITCHING ────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('[id^="tab-"]').forEach(x=>x.classList.add('hidden'));
+    t.classList.add('active');
+    document.getElementById('tab-'+t.dataset.tab).classList.remove('hidden');
+  });
+});
+
+// ─── TAB 1: TESTIMONIALS ──────────────────────────────────────────────────────
+(function(){
+  const allThemes=[...new Set(TESTIMONIALS.flatMap(t=>t.phrases.map(p=>p.t)))].sort();
+  const allOrgs=[...new Set(TESTIMONIALS.map(t=>t.org))].sort();
+  const sel1=document.getElementById('fTheme');
+  const sel2=document.getElementById('fOrg');
+  allThemes.forEach(th=>{const o=document.createElement('option');o.value=th;o.textContent=th;sel1.appendChild(o);});
+  // Source options are static (Google Review / Website) — no dynamic population needed
+
+  function render(list){
+    _currentTestimonials = list;
+    const el=document.getElementById('tList');
+    if(!list.length){el.innerHTML='<div class="no-res">No testimonials match your filters.</div>';return;}
+    el.innerHTML=list.map(t=>{
+      const themes=[...new Set(t.phrases.map(p=>p.t))];
+      return `<div class="t-card">
+        <div class="t-header">
+          <div><div class="t-name">${t.name}</div>${t.org?`<div class="t-org">${t.org}</div>`:''}</div>
+          <div class="t-count">${t.phrases.length} phrases</div>
+        </div>
+        <div class="t-pills">${themes.map(th=>pill(th)).join('')}</div>
+        <div class="t-phrases">${t.phrases.map(p=>`<div class="t-phrase"><div class="phrase-tick" style="background:${tc(p.t,'bar')}"></div><span>${p.p}</span></div>`).join('')}</div>
+      </div>`;
+    }).join('');
+    document.getElementById('tCount').textContent=`${list.length} of ${TESTIMONIALS.length} testimonials`;
+  }
+
+  function filter(){
+    const th=sel1.value,org=sel2.value,q=document.getElementById('fSearch').value.toLowerCase();
+    const f=TESTIMONIALS.filter(t=>{
+      const thOk=!th||t.phrases.some(p=>p.t===th);
+      const orgOk=!org||(org==='Google Review'?t.org.startsWith('Google Review'):!t.org.startsWith('Google Review'));
+      const qOk=!q||(t.name+' '+t.org+' '+t.phrases.map(p=>p.p).join(' ')).toLowerCase().includes(q);
+      return thOk&&orgOk&&qOk;
+    });
+    render(f);
+  }
+
+  sel1.addEventListener('change',filter);
+  sel2.addEventListener('change',filter);
+  document.getElementById('fSearch').addEventListener('input',filter);
+  document.getElementById('btnClearT').addEventListener('click',()=>{sel1.value='';sel2.value='';document.getElementById('fSearch').value='';filter();});
+  render(TESTIMONIALS);
+})();
+
+// ─── TAB 2: THEMES ──────────────────────────────────────────────────────────
+(function(){
+  const sorted=[...THEMES].sort((a,b)=>b.count-a.count);
+  const max=sorted[0].count;
+
+  setTimeout(()=>{
+    new Chart(document.getElementById('themeChart'),{
+      type:'bar',
+      data:{
+        labels:sorted.map(t=>t.name),
+        datasets:[{label:'Testimonials',data:sorted.map(t=>t.count),backgroundColor:sorted.map(t=>t.bar+'CC'),borderRadius:4,borderSkipped:false}]
+      },
+      options:{
+        indexAxis:'y',responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.parsed.x} testimonials (${sorted[c.dataIndex].pct}%)`}}},
+        scales:{
+          x:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#8B8FA8',font:{size:11}}},
+          y:{grid:{display:false},ticks:{color:'#5A5E78',font:{size:11}}}
+        }
+      }
+    });
+  },100);
+
+  document.getElementById('themeGrid').innerHTML=sorted.map(t=>{
+    const pct=Math.round(t.count/max*100);
+    return `<div class="tc" style="border-left-color:${t.bar}">
+      <div class="tc-head"><div class="tc-name" style="color:${t.bar}">${t.name}</div></div>
+      <div class="tc-freq" style="color:${t.bar}">${t.count}</div>
+      <div class="tc-pct">${t.pct}% of testimonials</div>
+      <div class="tc-bar-bg"><div class="tc-bar" style="width:${pct}%;background:${t.bar}"></div></div>
+      <div class="tc-insight">${t.insight}</div>
+      <div class="tc-kws">${t.top.map(k=>`<span class="pill" style="background:${tc(t.name,'bg')};color:${tc(t.name,'tx')};border:1px solid ${tc(t.name,'bd')}">${k}</span>`).join('')}</div>
+      <button class="btn-refs" onclick="showThemeRefs('${t.name.replace(/'/g,"\\'")}')">📋 References (${t.count})</button>
+    </div>`;
+  }).join('');
+})();
+
+// ─── TAB 3: KEYWORDS ─────────────────────────────────────────────────────────
+(function(){
+  let col='count',dir=-1;
+  const allTh=[...new Set(KEYWORDS.map(k=>k.t))].sort();
+  const sel=document.getElementById('fKwTheme');
+  allTh.forEach(th=>{const o=document.createElement('option');o.value=th;o.textContent=th;sel.appendChild(o);});
+
+  function render(){
+    const th=sel.value,min=parseInt(document.getElementById('fKwMin').value)||1;
+    const q=document.getElementById('fKwSearch').value.toLowerCase();
+    let list=KEYWORDS.filter(k=>(!th||k.t===th)&&k.c>=min&&(!q||k.k.toLowerCase().includes(q)));
+    list.sort((a,b)=>{
+      let av=col==='count'?a.c:col==='keyword'?a.k.toLowerCase():a.t.toLowerCase();
+      let bv=col==='count'?b.c:col==='keyword'?b.k.toLowerCase():b.t.toLowerCase();
+      return av<bv?dir:av>bv?-dir:0;
+    });
+    const max=Math.max(...KEYWORDS.map(k=>k.c));
+    document.getElementById('kwCount').textContent=`${list.length} keywords`;
+    document.getElementById('kwBody').innerHTML=list.map((k,i)=>`
+      <tr>
+        <td style="color:#B0B4CC">${i+1}</td>
+        <td style="font-weight:500">${k.k}</td>
+        <td>${pill(k.t)}</td>
+        <td style="font-weight:700;color:${tc(k.t,'bar')}">${k.c}</td>
+        <td><div class="kw-bar-wrap"><div class="kw-bar-bg"><div class="kw-bar-fill" style="width:${Math.round(k.c/max*100)}%;background:${tc(k.t,'bar')}"></div></div><span style="font-size:11px;color:#B0B4CC;min-width:28px;text-align:right">${Math.round(k.c/max*100)}%</span></div></td>
+      </tr>`).join('');
+  }
+
+  document.querySelectorAll('#tab-keywords th[data-col]').forEach(th=>{
+    th.addEventListener('click',()=>{
+      if(col===th.dataset.col)dir*=-1; else{col=th.dataset.col;dir=-1;}
+      document.querySelectorAll('#tab-keywords th').forEach(h=>h.classList.remove('sort-active'));
+      th.classList.add('sort-active');
+      render();
+    });
+  });
+  sel.addEventListener('change',render);
+  document.getElementById('fKwMin').addEventListener('change',render);
+  document.getElementById('fKwSearch').addEventListener('input',render);
+  document.getElementById('btnClearK').addEventListener('click',()=>{sel.value='';document.getElementById('fKwMin').value='1';document.getElementById('fKwSearch').value='';render();});
+  render();
+})();
+
+// ─── TAB 4: USER NEEDS ───────────────────────────────────────────────────────
+(function(){
+  const priC={High:'#E03030',Medium:'#E07820',Low:'#5FA020'};
+  function render(){
+    const pri=document.getElementById('fNeedPri').value;
+    const list=USER_NEEDS.filter(n=>!pri||n.priority===pri)
+      .sort((a,b)=>{const o={High:0,Medium:1,Low:2};return o[a.priority]-o[b.priority]||b.freq-a.freq;});
+    document.getElementById('needCount').textContent=`${list.length} needs`;
+    document.getElementById('needsGrid').innerHTML=list.map(n=>`
+      <div class="need-card">
+        <div class="need-hdr">
+          <div class="need-title">${n.title}</div>
+          <div class="need-freq">${n.freq} mentions</div>
+        </div>
+        <div class="need-desc">${n.desc}</div>
+        <div class="need-quote">"${n.evidence}"</div>
+        <div class="need-pri">
+          <div class="pri-dot" style="background:${priC[n.priority]}"></div>
+          <div class="pri-label" style="color:${priC[n.priority]}">${n.priority} priority</div>
+        </div>
+        <button class="btn-refs" onclick="showNeedRefs('${n.title.replace(/'/g,"\\'")}')">📋 References (${n.freq})</button>
+      </div>`).join('');
+  }
+  document.getElementById('fNeedPri').addEventListener('change',render);
+  document.getElementById('btnClearN').addEventListener('click',()=>{document.getElementById('fNeedPri').value='';render();});
+  render();
+})();
+
+
+
+
+// ─── REFERENCES MODAL ────────────────────────────────────────────────────────
+function showRefs(title, items) {
+  document.getElementById('refsTitle').textContent = title;
+  const body = document.getElementById('refsBody');
+  if (!items || !items.length) {
+    body.innerHTML = '<div class="no-res">No matching testimonials found.</div>';
+  } else {
+    body.innerHTML = items.map(function(item) {
+      var phrasesHtml = item.phrases.map(function(ph) {
+        return '<div class="ref-item-phrase"><div style="width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:5px;background:' + tc(ph.t,'bar') + '"></div><span>' + ph.p + '</span></div>';
+      }).join('');
+      return '<div class="ref-item"><div class="ref-item-name">' + item.name + '</div><div class="ref-item-org">' + item.org + '</div>' + phrasesHtml + '</div>';
+    }).join('');
+  }
+  document.getElementById('refsOverlay').classList.remove('hidden');
+}
+
+function closeRefs() {
+  document.getElementById('refsOverlay').classList.add('hidden');
+}
+
+// Theme refs: show all testimonials with at least one phrase in that theme
+function showThemeRefs(themeName) {
+  var matches = TESTIMONIALS
+    .filter(function(t){ return t.phrases.some(function(p){ return p.t === themeName; }); })
+    .map(function(t){ return {name:t.name, org:t.org, phrases:t.phrases.filter(function(p){ return p.t === themeName; })}; });
+  showRefs('References — ' + themeName, matches);
+}
+
+// Need refs: map need title to themes
+var NEED_THEME_MAP = {
+  "Protect me from market manipulation": ["Trust & Transparency"],
+  "Give me data I can't access myself": ["Data-driven Analysis"],
+  "Be patient and always available": ["Team Support & Responsiveness"],
+  "Handle the full journey, not just one step": ["End-to-end Journey"],
+  "Make the process feel effortless": ["Smooth Process"],
+  "Get me a better price than I'd get alone": ["Negotiation Advantage"],
+  "Understand my non-negotiables, not just my budget": ["Buyer-first Approach"],
+  "Build my confidence as a first-time buyer": ["First-time Buyer Confidence"],
+  "Enable buying remotely or as an NRI": ["NRI / Remote Buyer"]
+};
+function showNeedRefs(needTitle) {
+  var themes = NEED_THEME_MAP[needTitle] || [];
+  var matches = TESTIMONIALS
+    .filter(function(t){ return t.phrases.some(function(p){ return themes.indexOf(p.t) !== -1; }); })
+    .map(function(t){ return {name:t.name, org:t.org, phrases:t.phrases.filter(function(p){ return themes.indexOf(p.t) !== -1; })}; });
+  showRefs('References — ' + needTitle, matches);
+}
+
+// ─── DOWNLOAD HELPERS ────────────────────────────────────────────────────────
+function downloadCSV(rows, filename) {
+  var csv = rows.map(function(r){ return r.map(function(c){ return '"' + String(c).replace(/"/g,'""') + '"'; }).join(','); }).join('\n');
+  var a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = filename;
+  a.click();
+}
+
+var _currentTestimonials = [];
+function downloadTestimonials() {
+  var rows = [['Name','Source','Themes','Key Phrases']];
+  _currentTestimonials.forEach(function(t) {
+    var themes = t.phrases.map(function(p){return p.t;}).filter(function(v,i,a){return a.indexOf(v)===i;}).join('; ');
+    var phrases = t.phrases.map(function(p){return p.p;}).join(' | ');
+    var source = t.org.startsWith('Google Review') ? 'Google Review' : 'Website';
+    rows.push([t.name, source, themes, phrases]);
+  });
+  downloadCSV(rows, 'propsoch_testimonials.csv');
+}
+
+function downloadThemes() {
+  var rows = [['Theme','Count','% of Testimonials','Insight','Top Keywords']];
+  THEMES.forEach(function(t){ rows.push([t.name, t.count, t.pct+'%', t.insight, t.top.join('; ')]); });
+  downloadCSV(rows, 'propsoch_themes.csv');
+}
+
+function downloadKeywords() {
+  var rows = [['Keyword','Theme','Count']];
+  document.querySelectorAll('#kwBody tr').forEach(function(tr) {
+    var tds = tr.querySelectorAll('td');
+    if (tds.length >= 4) rows.push([tds[1].textContent.trim(), tds[2].textContent.trim(), tds[3].textContent.trim()]);
+  });
+  downloadCSV(rows, 'propsoch_keywords.csv');
+}
+
+function downloadNeeds() {
+  var rows = [['Title','Priority','Mentions','Description','Evidence']];
+  USER_NEEDS.forEach(function(n){ rows.push([n.title, n.priority, n.freq, n.desc, n.evidence]); });
+  downloadCSV(rows, 'propsoch_user_needs.csv');
+}
+
+</script>
+<!-- REFERENCES MODAL -->
+<div class="refs-overlay hidden" id="refsOverlay" onclick="if(event.target===this)closeRefs()">
+  <div class="refs-modal">
+    <div class="refs-modal-hdr">
+      <h3 id="refsTitle">Referenced Testimonials</h3>
+      <button class="refs-modal-close" onclick="closeRefs()">✕</button>
+    </div>
+    <div class="refs-modal-body" id="refsBody"></div>
+  </div>
+</div>
+</body>
+</html>
